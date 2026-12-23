@@ -1,28 +1,380 @@
-六合彩命中計算器
-個人用 · 本地計算 · 生肖 / 特碼47 / 一肖 / 波色
-六合對獎
-特碼47
-一肖·波色
-生肖表
-開獎
-今晚開獎號碼
-6 個正碼
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>个人开奖与盈亏记录</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364c;--muted:#9aabc2;--text:#eef4ff;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:18px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:0 0 12px}.muted,.hint{color:var(--muted);font-size:12px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:14px 0}
+.tabs{display:flex;gap:8px;margin:14px 0}.tab,button{border:1px solid var(--line);background:#1b2a40;color:var(--text);border-radius:10px;padding:10px 13px;font-size:14px;cursor:pointer}
+.tab.active{background:#1d4ed8;border-color:#3b82f6}.tab{flex:1}
+button.primary{background:#2563eb;border-color:#2563eb}button.danger{background:#48202a;border-color:#71313d}
+button:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1525;color:var(--text);font-size:16px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.balls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ball{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;border:2px solid #ffffff55}
+.wave-tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px;color:#fff;vertical-align:middle;margin-left:4px}
+.red{background:#d83b45}.blue{background:#2878d0}.green{background:#19965c}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#26364c;color:#dce8fa;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0c1728;padding:12px;border-radius:12px}.stat b{display:block;font-size:21px;margin-top:5px}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.itemhead{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.smallbtn{padding:7px 9px;font-size:12px}.status{font-size:12px;color:var(--muted);margin-top:4px}
+.good{color:#54d69a}.bad{color:#ff7e87}.footer{margin-top:20px}
+</style>
+</head>
+<body><main>
+<div class="top">
+  <div>
+    <div class="pill">本机保存 · 双数据源</div>
+    <h1>个人开奖与盈亏记录</h1>
+    <div class="muted">仅作个人账目核算；不提供号码预测或投注建议。</div>
+  </div>
+  <button id="refresh" class="primary">刷新开奖</button>
+</div>
 
+<div class="tabs">
+  <button class="tab active" data-source="newmacau">新澳门</button>
+  <button class="tab" data-source="hongkong">香港</button>
+</div>
 
+<section class="card">
+  <div class="itemhead"><h2 id="sourceTitle">新澳门六合彩</h2><span id="fetchState" class="pill">示例预览</span></div>
+  <div class="muted" id="drawMeta">联网刷新后显示最新已公布结果</div>
+  <div id="balls" class="balls"><span class="muted">暂无开奖数据</span></div>
+  <div id="drawDetail" class="muted"></div>
+  <div class="hint" style="margin-top:10px">波色按 1–49 标准规则着色；若接口不可用，可在下方手动录入开奖。</div>
+</section>
 
+<section class="card">
+  <h2>添加下注记录</h2>
+  <div class="row">
+    <div><label>期号</label><input id="period" placeholder="例如 2026357"></div>
+    <div><label>下注号码（1–49）</label><input id="number" type="number" min="1" max="49" placeholder="号码"></div>
+  </div>
+  <div class="row">
+    <div><label>下注金额（元）</label><input id="stake" type="number" min="0.01" step="0.01" value="10"></div>
+    <div><label>赔率（净赔率）</label><select id="odds"><option value="47">1:47（特码）</option><option value="1">1:1（普通生肖旧规则不适用数字模式）</option></select></div>
+  </div>
+  <p class="muted" id="wavePreview">输入号码后自动显示波色。</p>
+  <button class="primary" id="addBet">保存下注记录</button>
+</section>
 
+<section class="card">
+  <h2>盈亏汇总 · 当前彩种</h2>
+  <div class="stats">
+    <div class="stat"><span class="muted">已结算下注</span><b id="sumStake">¥0.00</b></div>
+    <div class="stat"><span class="muted">中奖返还（含本金）</span><b id="sumReturn">¥0.00</b></div>
+    <div class="stat"><span class="muted">待开奖金额</span><b id="sumPending">¥0.00</b></div>
+    <div class="stat"><span class="muted">净盈亏</span><b id="sumNet">¥0.00</b></div>
+  </div>
+  <p class="hint">净盈亏 = 已结算中奖返还 − 已结算下注。未开奖记录不计入已结算盈亏。</p>
+</section>
 
+<section class="card">
+  <h2>下注明细</h2><div id="betList" class="muted">暂无下注记录</div>
+</section>
 
-特別號碼 / 特碼
-可貼上：03 12 18 27 35 41 + 09
-我的投注（六合注）
+<section class="card">
+  <h2>手动录入开奖结果</h2>
+  <label>期号</label><input id="manualPeriod" placeholder="期号">
+  <label>七个号码（前六个正码，最后一个特码，以空格或逗号分隔）</label><input id="manualNumbers" placeholder="例如：02 24 25 27 14 44 45">
+  <div class="row" style="margin-top:10px">
+    <button id="saveDraw" class="primary">保存并核对本期下注</button>
+    <button id="recheckDraw">用当前缓存重算本期</button>
+  </div>
+  <p class="hint">手动录入只保存为本机记录。请核对来源与期号后再确认。</p>
+</section>
 
-＋ 再加一注
-每注 6 碼，金額預設 $10。複式請拆成單注。
-頭 / 二 / 三獎每注派彩（可選）
-頭獎
-二獎
-三獎
-頭二三獎浮動。不填只算四～七獎固定獎金（四$9600／五$640／六$320／七$40）。
-計算六合輸贏
-純本地工具 · 僅供個人對帳 · 非投注建議
+<section class="card">
+  <h2>数据管理</h2>
+  <div class="row">
+    <button id="export">导出 JSON</button>
+    <button id="importBtn">导入 JSON</button>
+    <button id="clear" class="danger">清空全部本机数据</button>
+  </div>
+  <input id="importFile" type="file" accept="application/json,.json" style="display:none">
+  <p class="hint">记录保存在此浏览器的本机存储中。清除 Safari 网站数据、换设备或使用无痕模式可能导致记录丢失，请定期导出备份。</p>
+  <p class="hint">开奖数据接口：<a href="https://369777.cc/api.html" target="_blank" rel="noopener" style="color:#93c5fd">接口说明与字段</a>。接口可能延迟、调整或停止服务；自动获取失败时请以可信来源核对并手动录入。</p>
+</section>
+<div class="footer muted">版本 V4.1 体验版 · 波色：红 / 蓝 / 绿</div>
+</main>
+
+<script>
+const API = 'https://369777.cc/api/latest.json';
+const waves = {
+  red: new Set([1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46]),
+  blue: new Set([3,4,9,10,14,15,20,25,26,31,36,37,41,42,47]),
+  green: new Set([5,6,11,16,17,21,22,27,28,32,33,38,39,43,44,48,49])
+};
+const waveOf = n => waves.red.has(+n) ? 'red' : waves.blue.has(+n) ? 'blue' : waves.green.has(+n) ? 'green' : '';
+const waveName = w => ({ red: '红波', blue: '蓝波', green: '绿波' }[w] || '未知');
+
+const demoData = {
+  draws: {
+    newmacau: { period: '2026357', date: '2026-12-23', numbers: [2, 14, 24, 25, 27, 44, 45], source: 'manual' },
+    hongkong: { period: '2026138', date: '2026-12-22', numbers: [3, 8, 19, 28, 33, 41, 16], source: 'manual' }
+  },
+  bets: [
+    { id: 'demo_1', source: 'newmacau', period: '2026357', number: 45, amount: 10, odds: 47, status: '中奖', returnAmount: 480, settledBy: '示例数据' },
+    { id: 'demo_2', source: 'newmacau', period: '2026357', number: 14, amount: 20, odds: 47, status: '未中', returnAmount: 0, settledBy: '示例数据' },
+    { id: 'demo_3', source: 'newmacau', period: '2026358', number: 8, amount: 15, odds: 47, status: '待开奖', returnAmount: 0 },
+    { id: 'demo_4', source: 'hongkong', period: '2026138', number: 16, amount: 10, odds: 47, status: '中奖', returnAmount: 480, settledBy: '示例数据' }
+  ]
+};
+
+let source = 'newmacau';
+let db = loadDb();
+let periodTouched = false;
+
+function loadDb() {
+  try {
+    const rawStr = localStorage.getItem('lottoLocalV4');
+    if (!rawStr) {
+      localStorage.setItem('lottoLocalV4', JSON.stringify(demoData));
+      return JSON.parse(JSON.stringify(demoData));
+    }
+    const raw = JSON.parse(rawStr);
+    return {
+      bets: Array.isArray(raw.bets) ? raw.bets : [],
+      draws: raw.draws && typeof raw.draws === 'object' ? raw.draws : {}
+    };
+  } catch {
+    return { bets: [], draws: {} };
+  }
+}
+const save = () => localStorage.setItem('lottoLocalV4', JSON.stringify(db));
+const $ = id => document.getElementById(id);
+const sourceLabel = () => source === 'newmacau' ? '新澳门六合彩' : '香港六合彩';
+const key = () => source;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function parsePayloadObject(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const target = x.data && typeof x.data === 'object' && !Array.isArray(x.data) ? x.data : x;
+  const nums = target.numbers || target.normal_numbers || target.open_numbers;
+  const specialRaw = target.special ?? target.special_number ?? target.tm;
+  if (!Array.isArray(nums) || nums.length < 6) return null;
+  const base = nums.slice(0, 6).map(Number);
+  const special = specialRaw !== undefined && specialRaw !== '' ? Number(specialRaw) : Number(nums[6]);
+  const all = base.concat([special]);
+  if (all.length !== 7 || all.some(n => !Number.isInteger(n) || n < 1 || n > 49)) return null;
+  const period = String(target.issue ?? target.period ?? target.draw_no ?? '').trim();
+  if (!period) return null;
+  return { period, date: String(target.date ?? target.draw_date ?? target.draw_time ?? ''), numbers: all };
+}
+
+function findSourcePayload(json) {
+  const aliases = source === 'newmacau'
+    ? ['newmacau', 'new_macau', 'xinmacau', 'xinaomen', '新澳门', '新澳門', 'macau', '澳门', '澳門']
+    : ['hongkong', 'hong_kong', 'hk', '香港'];
+  for (const a of aliases) {
+    for (const k of Object.keys(json || {})) {
+      if (k.toLowerCase().includes(a.toLowerCase())) {
+        const parsed = parsePayloadObject(json[k]);
+        if (parsed) return parsed;
+      }
+    }
+  }
+  let matched = null;
+  function walk(v, path = '') {
+    if (matched || !v || typeof v !== 'object') return;
+    if (!Array.isArray(v)) {
+      const p = path.toLowerCase();
+      if (path && aliases.some(a => p.includes(a.toLowerCase()))) {
+        const parsed = parsePayloadObject(v);
+        if (parsed) { matched = parsed; return; }
+      }
+      for (const [k, val] of Object.entries(v)) walk(val, path + '/' + k);
+    }
+  }
+  walk(json);
+  if (matched) return matched;
+  throw new Error('接口返回格式中未找到此彩种的完整数据，可改用手动录入。');
+}
+
+function renderDraw() {
+  const d = db.draws[key()];
+  $('sourceTitle').textContent = sourceLabel();
+  if (!d) {
+    $('drawMeta').textContent = '尚无本机缓存开奖记录';
+    $('balls').innerHTML = '<span class="muted">点击“刷新开奖”获取，或手动录入。</span>';
+    $('drawDetail').textContent = '';
+    return;
+  }
+  $('drawMeta').textContent = `第 ${d.period || '未知'} 期 · ${d.date || '日期未提供'} · ${d.source === 'manual' ? '手动录入' : '接口获取'}`;
+  $('balls').innerHTML = d.numbers.map((n, i) =>
+    `<span class="ball ${waveOf(n)}" title="${i === 6 ? '特码' : '正码'}">${String(n).padStart(2, '0')}</span>${i === 5 ? '<span class="muted" style="align-self:center">+</span>' : ''}`
+  ).join('');
+  const sp = d.numbers[6];
+  $('drawDetail').textContent = '正码：' + d.numbers.slice(0, 6).map(n => String(n).padStart(2, '0')).join('、') +
+    '；特码：' + String(sp).padStart(2, '0') + '（' + waveName(waveOf(sp)) + '）';
+}
+
+function settleForDraw(d, forceRecheck = false) {
+  let changed = 0;
+  db.bets = db.bets.map(b => {
+    if (b.source !== source || b.period !== String(d.period)) return b;
+    if (!forceRecheck && b.status !== '待开奖') return b;
+    const win = b.number === d.numbers[6];
+    changed++;
+    return {
+      ...b,
+      status: win ? '中奖' : '未中',
+      returnAmount: win ? b.amount * (b.odds + 1) : 0,
+      settledBy: forceRecheck ? '重算核对' : '自动核对'
+    };
+  });
+  save();
+  return changed;
+}
+
+function renderBets() {
+  const list = db.bets.filter(b => b.source === source);
+  const settled = list.filter(b => b.status !== '待开奖');
+  const pending = list.filter(b => b.status === '待开奖');
+  const st = settled.reduce((s, b) => s + b.amount, 0);
+  const ret = settled.reduce((s, b) => s + (b.returnAmount || 0), 0);
+  const pend = pending.reduce((s, b) => s + b.amount, 0);
+  const net = ret - st;
+
+  $('sumStake').textContent = '¥' + st.toFixed(2);
+  $('sumReturn').textContent = '¥' + ret.toFixed(2);
+  $('sumPending').textContent = '¥' + pend.toFixed(2);
+  $('sumNet').textContent = (net > 0 ? '+' : net < 0 ? '-' : '') + '¥' + Math.abs(net).toFixed(2);
+  $('sumNet').className = net > 0 ? 'good' : net < 0 ? 'bad' : '';
+
+  $('betList').innerHTML = list.length ? list.slice().reverse().map(b => {
+    const w = waveOf(b.number);
+    const retText = b.status === '中奖'
+      ? `返还 ¥${(b.returnAmount || 0).toFixed(2)}`
+      : b.status === '待开奖' ? '等待开奖' : '返还 ¥0.00';
+    return `<div class="item">
+      <div class="itemhead">
+        <b>第 ${esc(b.period)} 期 · ${String(b.number).padStart(2, '0')} 号 <span class="wave-tag ${w}">${waveName(w)}</span></b>
+        <span class="pill">${esc(b.status)}</span>
+      </div>
+      <div class="status">下注 ¥${b.amount.toFixed(2)} · 赔率 1:${b.odds} · ${retText}${b.settledBy ? ' · ' + esc(b.settledBy) : ''}</div>
+      <div style="margin-top:7px">
+        <button class="smallbtn" onclick="manualStatus('${esc(String(b.id))}','中奖')">标记中奖</button>
+        <button class="smallbtn" onclick="manualStatus('${esc(String(b.id))}','未中')">标记未中</button>
+        <button class="smallbtn" onclick="removeBet('${esc(String(b.id))}')">删除</button>
+      </div>
+    </div>`;
+  }).join('') : '暂无下注记录';
+}
+
+window.manualStatus = (id, status) => {
+  const b = db.bets.find(x => String(x.id) === String(id));
+  if (!b) return;
+  b.status = status;
+  b.returnAmount = status === '中奖' ? b.amount * (b.odds + 1) : 0;
+  b.settledBy = '手动标记';
+  save();
+  renderBets();
+};
+window.removeBet = id => {
+  db.bets = db.bets.filter(x => String(x.id) !== String(id));
+  save();
+  renderBets();
+};
+
+function render(syncPeriod = false) {
+  renderDraw();
+  renderBets();
+  if (syncPeriod && !periodTouched) $('period').value = db.draws[key()]?.period || '';
+}
+
+$('period').addEventListener('input', () => { periodTouched = true; });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  source = t.dataset.source;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  periodTouched = false;
+  render(true);
+});
+$('number').oninput = () => {
+  const n = +$('number').value, w = waveOf(n);
+  $('wavePreview').textContent = (Number.isInteger(n) && n >= 1 && n <= 49)
+    ? `号码 ${String(n).padStart(2, '0')} · ${waveName(w)}`
+    : '请输入 1–49 的整数。';
+};
+$('addBet').onclick = () => {
+  const n = +$('number').value, a = +$('stake').value, p = $('period').value.trim(), o = +$('odds').value;
+  if (!Number.isInteger(n) || n < 1 || n > 49 || !Number.isFinite(a) || a <= 0 || !p) {
+    alert('请填写有效期号、1–49 号码和下注金额。'); return;
+  }
+  db.bets.push({
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    source, period: p, number: n, amount: a, odds: o,
+    status: '待开奖', createdAt: new Date().toISOString()
+  });
+  save(); $('number').value = ''; renderBets(); $('wavePreview').textContent = '已保存。';
+};
+$('refresh').onclick = async () => {
+  $('fetchState').textContent = '正在获取…'; $('fetchState').className = 'pill';
+  try {
+    const r = await fetch(API + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const json = await r.json();
+    const d = findSourcePayload(json);
+    const prev = db.draws[key()];
+    db.draws[key()] = { ...d, source: 'api', updatedAt: new Date().toISOString() };
+    const n = settleForDraw(db.draws[key()], false);
+    save(); render(false);
+    $('fetchState').textContent = '已更新'; $('fetchState').className = 'pill good';
+    if (prev && prev.period !== d.period) alert(`已获取新期：${d.period}（自动核对 ${n} 条）。请核对开奖结果与来源。`);
+  } catch (e) {
+    $('fetchState').textContent = '获取失败'; $('fetchState').className = 'pill bad';
+    alert('自动获取失败：' + e.message + '\n可稍后重试，或手动录入。');
+  }
+};
+$('saveDraw').onclick = () => {
+  const p = $('manualPeriod').value.trim();
+  const nums = $('manualNumbers').value.split(/[\s,，、]+/).filter(Boolean).map(Number);
+  if (!p || nums.length !== 7 || nums.some(n => !Number.isInteger(n) || n < 1 || n > 49)) {
+    alert('请填写期号及 7 个 1–49 之间的号码。'); return;
+  }
+  const d = { period: p, date: new Date().toLocaleDateString('zh-CN'), numbers: nums, source: 'manual' };
+  db.draws[key()] = d;
+  const n = settleForDraw(d, true);
+  save(); render(false);
+  alert(`已保存并重算核对本期 ${n} 条记录。`);
+};
+$('recheckDraw').onclick = () => {
+  const d = db.draws[key()];
+  if (!d) { alert('当前彩种暂无缓存开奖结果。'); return; }
+  const n = settleForDraw(d, true);
+  renderBets();
+  alert(`已按第 ${d.period} 期特码重算 ${n} 条记录。`);
+};
+$('export').onclick = () => {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '个人开奖盈亏备份.json'; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!Array.isArray(parsed.bets) || typeof parsed.draws !== 'object') throw new Error('JSON 结构不符合账本格式。');
+    if (!confirm('导入将覆盖当前本机全部账本数据，是否继续？')) return;
+    db = { bets: parsed.bets, draws: parsed.draws || {} };
+    save(); render(true); alert('导入成功。');
+  } catch (err) { alert('导入失败：' + err.message); }
+  finally { e.target.value = ''; }
+};
+$('clear').onclick = () => {
+  if (confirm('确定清空全部本机下注和开奖记录？此操作不可撤销。')) {
+    db = { bets: [], draws: {} };
+    save(); periodTouched = false; render(true);
+  }
+};
+render(true);
+</script></body></html>

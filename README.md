@@ -6,7 +6,7 @@
 
 ## 啟用步驟（約 30 秒）
 
-1. 打開本倉庫：https://github.com/johnh8888/marksix-calc
+1. 打開本倉庫：
 2. 上傳 `index.html`（把計算器 HTML 檔拖進去，覆蓋現有 index.html）
 3. 倉庫 **Settings → Pages**
 4. Source 選 **Deploy from a branch**

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>六合彩命中計算器 · 多源交叉驗證版</title>
+  <title>六合彩命中計算器 · 多源驗證</title>
   <style>
     :root {
       --bg:#f3eee6; --card:#fff; --ink:#1c1612; --muted:#7a7068;
@@ -78,7 +78,7 @@
 <body>
   <div class="top">
     <h1>六合彩命中計算器</h1>
-    <span class="badge">多源交叉驗證 · 自動結算</span>
+    <span class="badge">單源可顯示 · 多源驗證</span>
   </div>
 
   <div class="seg" id="seg">
@@ -183,7 +183,7 @@
     </div>
   </div>
 
-  <footer>多源交叉驗證 · 自動結算 · 僅供個人對帳</footer>
+  <footer>單源可先顯示 · 多源一致才自動結算 · 僅供個人對帳</footer>
 
 <script>
 (function(){
@@ -198,12 +198,11 @@
   function money(n){return '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:1});}
   function nsx(s){s=String(s||'').trim();return AL[s]||s;}
 
-  // storage safe
   var mem={},okLS=false;
   try{localStorage.setItem('__t','1');localStorage.removeItem('__t');okLS=true;}catch(e){}
   function sget(k){try{if(okLS){var v=localStorage.getItem(k);if(v!=null)return v;}}catch(e){okLS=false;}return mem[k]!=null?mem[k]:null;}
   function sset(k,v){mem[k]=v;if(okLS)try{localStorage.setItem(k,v);}catch(e){okLS=false;}}
-  var KT='ms_t_v4',KX='ms_x_v4',KH='ms_hist_v1';
+  var KT='ms_t_v5',KX='ms_x_v5',KH='ms_hist_v2';
   function loadT(){try{return JSON.parse(sget(KT)||'[]');}catch(e){return[];}}
   function saveT(a){sset(KT,JSON.stringify(a));drawTSaved();if(settle)runSettle();}
   function loadX(){try{return JSON.parse(sget(KX)||'[]');}catch(e){return[];}}
@@ -213,8 +212,8 @@
 
   var region='macau', cache={macau:null,hk:null}, settle=null;
   var sourceNames={macau:'',hk:''};
+  var cvInfo={macau:null,hk:null};
 
-  // 多源交叉验证核心
   var SOURCES = [
     { name:'369777', url:'https://369777.cc/api/latest.json', region:'both' },
     { name:'1386668', url:'https://1386668.com/api/public/latest', region:'both' },
@@ -245,14 +244,12 @@
   }
 
   function parseGeneric(raw,regionKey){
-    // 先解包常见结构
     if(raw&&raw.data&&typeof raw.data==='object'&&!Array.isArray(raw.data)) raw=raw.data;
     if(raw&&raw[regionKey]) raw=raw[regionKey];
     if(raw&&raw.wy) raw=raw.wy;
     if(raw&&raw.macau) raw=raw.macau;
     if(raw&&raw.hong_kong) raw=raw.hong_kong;
 
-    // 1) 标准字段
     if(raw&&raw.numbers&&raw.special!=null){
       return normalizeDraw({
         issue: raw.issue||raw.expect||raw.period||'',
@@ -262,7 +259,6 @@
         zodiac: raw.zodiacs||raw.zodiac||[]
       });
     }
-    // 2) 数组 numbers 7个
     if(raw&&raw.period&&Array.isArray(raw.numbers)&&raw.numbers.length>=7){
       return normalizeDraw({
         issue: raw.period,
@@ -272,7 +268,6 @@
         zodiac: raw.zodiac||[]
       });
     }
-    // 3) openCode 字符串
     if(raw&&raw.openCode){
       var all=String(raw.openCode).split(/[,，\s]+/).map(Number).filter(function(n){return!isNaN(n)&&n>=1&&n<=49;});
       if(all.length>=7){
@@ -285,7 +280,6 @@
         });
       }
     }
-    // 4) 香港 num1..num6 + special_number
     if(raw&&raw.num1!=null&&raw.special_number!=null){
       var nums=[raw.num1,raw.num2,raw.num3,raw.num4,raw.num5,raw.num6].map(Number);
       return normalizeDraw({
@@ -296,7 +290,6 @@
         zodiac: nums.concat([Number(raw.special_number)]).map(function(n){return NS[n]||'';})
       });
     }
-    // 5) 嵌套 macau / hong_kong
     if(raw&&raw.macau&&raw.macau.numbers){
       return normalizeDraw(raw.macau);
     }
@@ -306,12 +299,10 @@
     return null;
   }
 
-  // 交叉验证：至少2个源一致
   function crossValidate(draws){
     var valid=draws.filter(function(d){return d!==null;});
-    if(valid.length<2)return null;
+    if(!valid.length)return null;
 
-    // 按 issue + numbers + special 分组
     var groups={};
     valid.forEach(function(d){
       var key=d.issue+'|'+d.numbers.join(',')+'|'+d.special;
@@ -320,16 +311,12 @@
       groups[key].sources.push(d._source);
     });
 
-    // 找出现次数 >=2 的
     var best=null;
     Object.keys(groups).forEach(function(k){
       var g=groups[k];
-      if(g.count>=2){
-        if(!best||g.count>best.count)best=g;
-      }
+      if(!best||g.count>best.count)best=g;
     });
 
-    if(!best)return null;
     return {
       draw: best.draw,
       count: best.count,
@@ -340,7 +327,6 @@
   }
 
   function fetchRegionCross(regionKey, sourceList){
-    var results=[];
     var promises=sourceList.map(function(src){
       if(src.region!=='both'&&src.region!==regionKey)return Promise.resolve(null);
       return fetchJSON(src.url).then(function(raw){
@@ -353,7 +339,8 @@
     return Promise.all(promises).then(function(arr){
       var valid=arr.filter(function(x){return x!==null;});
       var cv=crossValidate(valid);
-      if(cv&&cv.consistent){
+
+      if(cv){
         // 保存最近10期
         var hist=loadHist();
         if(!hist[regionKey])hist[regionKey]=[];
@@ -364,14 +351,6 @@
           saveHist(hist);
         }
         return cv;
-      }
-      // 不一致或不足
-      if(valid.length>=2){
-        // 有数据但不一致
-        return {draw:valid[0],count:1,total:valid.length,sources:valid.map(function(d){return d._source;}),consistent:false,partial:true};
-      }
-      if(valid.length===1){
-        return {draw:valid[0],count:1,total:1,sources:[valid[0]._source],consistent:false,partial:true};
       }
       return null;
     });
@@ -390,26 +369,16 @@
     ]).then(function(arr){
       var macauCv=arr[0], hkCv=arr[1];
 
-      // 处理澳门
-      if(macauCv&&macauCv.consistent){
+      cvInfo.macau=macauCv;
+      cvInfo.hk=hkCv;
+
+      if(macauCv){
         cache.macau=macauCv.draw;
         sourceNames.macau=macauCv.sources.join('+');
-        updateCrossInfo('macau',macauCv);
-      }else if(macauCv&&macauCv.partial){
-        cache.macau=macauCv.draw;
-        sourceNames.macau=macauCv.sources.join('+')+' (未交叉)';
-        updateCrossInfo('macau',macauCv);
       }
-
-      // 处理香港
-      if(hkCv&&hkCv.consistent){
+      if(hkCv){
         cache.hk=hkCv.draw;
         sourceNames.hk=hkCv.sources.join('+');
-        updateCrossInfo('hk',hkCv);
-      }else if(hkCv&&hkCv.partial){
-        cache.hk=hkCv.draw;
-        sourceNames.hk=hkCv.sources.join('+')+' (未交叉)';
-        updateCrossInfo('hk',hkCv);
       }
 
       showLive();
@@ -417,9 +386,9 @@
       var t=new Date().toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit'});
       var parts=[];
       if(macauCv&&macauCv.consistent)parts.push('新澳門 '+macauCv.draw.issue+' ✓');
+      else if(macauCv)parts.push('新澳門 '+macauCv.draw.issue+' (未交叉)');
       if(hkCv&&hkCv.consistent)parts.push('香港 '+hkCv.draw.issue+' ✓');
-      if(macauCv&&!macauCv.consistent)parts.push('新澳門 未交叉驗證');
-      if(hkCv&&!hkCv.consistent)parts.push('香港 未交叉驗證');
+      else if(hkCv)parts.push('香港 '+hkCv.draw.issue+' (未交叉)');
 
       if(!macauCv&&!hkCv){
         document.getElementById('status').textContent='本次自動讀取失敗';
@@ -427,11 +396,10 @@
       }else{
         document.getElementById('status').textContent='更新 '+t+' · '+parts.join(' / ');
         if((macauCv&&!macauCv.consistent)||(hkCv&&!hkCv.consistent)){
-          document.getElementById('fetchErr').textContent='部分彩種未通過交叉驗證，請謹慎核對。';
+          document.getElementById('fetchErr').textContent='部分彩種未通過交叉驗證（僅單源），已顯示但不會自動結算；請手動核對後點「用此開獎結算」。';
         }
       }
 
-      // 自动结算
       autoSettleIfNeeded();
     });
   }
@@ -450,16 +418,17 @@
   function autoSettleIfNeeded(){
     var d=cache[region];
     if(!d)return;
-    // 检查该期是否已自动结算过
+    var cv=cvInfo[region];
+    // 只有通过交叉验证才自动结算
+    if(!cv||!cv.consistent)return;
+
     var key='auto_'+region+'_'+d.issue+'_'+d.special;
     if(sget(key)==='1')return;
 
-    // 检查是否有投注
     var tl=loadT().filter(function(b){return b.region===region;});
     var xl=loadX().filter(function(b){return b.region===region;});
     if(!tl.length&&!xl.length)return;
 
-    // 自动结算
     settle={
       region:region,
       regionName:region==='macau'?'新澳門':'香港',
@@ -475,7 +444,7 @@
 
   document.getElementById('btnRef').onclick=loadAll;
   loadAll();
-  setInterval(loadAll,60000); // 每1分钟刷新
+  setInterval(loadAll,60000);
 
   document.getElementById('btnManual').onclick=function(){
     var nums=(document.getElementById('manualDraw').value.match(/\d{1,2}/g)||[]).map(Number).filter(function(n){return n>=1&&n<=49;});
@@ -483,6 +452,7 @@
     var d={issue:'手動',date:new Date().toISOString().slice(0,10),numbers:nums.slice(0,6),special:nums[6],zodiac:nums.slice(0,7).map(function(n){return NS[n]||'';})};
     cache[region]=d;
     sourceNames[region]='手動';
+    cvInfo[region]={draw:d,count:1,total:1,sources:['手動'],consistent:false};
     showLive();
     document.getElementById('status').textContent='已使用手動號碼';
     document.getElementById('crossInfo').innerHTML='<span class="warn">⚠ 手動輸入</span>';
@@ -501,7 +471,6 @@
 
   function updateSettleUI(){
     if(!settle)return;
-    var d=cache[settle.region]||settle;
     document.getElementById('sInfo').innerHTML='<div style="font-weight:700;margin-bottom:6px">'+settle.regionName+' 第 '+settle.issue+' 期 · '+(settle.date||'')+'</div><div class="balls">'+balls(settle.numbers,settle.special)+'</div>';
     document.getElementById('sChips').innerHTML='<span class="chip dk">特碼 '+pad(settle.special)+'</span><span class="chip">'+(NS[settle.special]||'')+'</span><span class="chip '+wc(settle.special)+'">'+(NW[settle.special]||'')+'波</span>';
   }
@@ -649,15 +618,10 @@
     document.getElementById('sSum').style.display=(tl.length||xl.length)?'block':'none';
   }
 
-  // zodiac table
   document.getElementById('zTable').innerHTML='<table style="width:100%;border-collapse:collapse;font-size:.78rem">'+
     '<tr style="color:var(--muted)"><th style="text-align:left;padding:6px 4px">生肖</th><th style="text-align:left">號碼</th></tr>'+
     ORD.map(function(sx){return '<tr><td style="font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)">'+sx+'</td><td style="border-bottom:1px solid var(--line)">'+Z[sx].map(function(n){return '<span class="chip '+wc(n)+'">'+pad(n)+'</span>';}).join(' ')+'</td></tr>';}).join('')+'</table>';
 
-  // 初始显示
-  drawPick();drawTSaved();drawXSaved();
-
-  // 显示缓存的历史开奖
   function showLive(){
     var d=cache[region];
     var crossEl=document.getElementById('crossInfo');
@@ -671,26 +635,28 @@
     document.getElementById('liveMeta').textContent=(region==='macau'?'新澳門':'香港')+' · 第 '+d.issue+' 期 · '+(d.date||'');
     document.getElementById('liveBalls').innerHTML=balls(d.numbers,d.special);
     document.getElementById('liveSx').innerHTML=sxline(d.numbers,d.special,d.zodiac);
+    updateCrossInfo(region,cvInfo[region]);
   }
 
-  // 切换区域
   document.getElementById('seg').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;
     document.querySelectorAll('#seg button').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on');region=b.dataset.r;
     showLive();drawTSaved();drawXSaved();
-    updateCrossInfo(region, {consistent:true,count:1,total:1,sources:['緩存']});
   };
 
-  // 初始化时显示历史记录
+  // 初始化
   var hist=loadHist();
   if(hist.macau&&hist.macau.length){
     cache.macau=hist.macau[0];
+    cvInfo.macau={draw:cache.macau,count:1,total:1,sources:['緩存'],consistent:false};
   }
   if(hist.hk&&hist.hk.length){
     cache.hk=hist.hk[0];
+    cvInfo.hk={draw:cache.hk,count:1,total:1,sources:['緩存'],consistent:false};
   }
   showLive();
+  drawPick();drawTSaved();drawXSaved();
 })();
 </script>
 </body>

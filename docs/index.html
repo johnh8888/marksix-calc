@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>六合彩命中計算器</title>
+  <style>
+    :root {
+      --bg: #f3eee6; --card: #fff; --ink: #1c1612; --muted: #7a7068;
+      --line: #e8e0d6; --accent: #b42318; --accent-soft: #f6e8e6;
+      --ok: #1a7f4b; --blue: #1a56a8; --green: #1a7f4b;
+      --radius: 16px; --shadow: 0 2px 8px rgba(28,22,18,.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.45;
+      padding: 12px 12px 56px; font-size: 15px;
+    }
+    .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding:4px 2px; }
+    .top h1 { font-size:1.15rem; margin:0; font-weight:700; }
+    .badge { font-size:.7rem; color:var(--muted); background:#fff; border:1px solid var(--line); padding:4px 8px; border-radius:999px; }
+    .refresh-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding:0 2px; }
+    .refresh-bar .status { font-size:.72rem; color:var(--muted); }
+    .refresh-bar button { border:none; background:transparent; color:var(--accent); font-size:.78rem; font-weight:600; cursor:pointer; padding:4px 8px; }
+    .live-grid { display:grid; gap:10px; margin-bottom:12px; }
+    .live-card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); }
+    .live-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .live-title { font-size:.78rem; font-weight:700; color:var(--accent); }
+    .live-meta { font-size:.7rem; color:var(--muted); }
+    .balls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .ball {
+      width:34px; height:34px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:.85rem; background:#f5f1eb; border:1.5px solid var(--line);
+    }
+    .ball.red { background:#fde8e8; border-color:#f0c0bc; color:#9a1c14; }
+    .ball.blue { background:#e8f0fe; border-color:#c5d8f5; color:var(--blue); }
+    .ball.green { background:#e6f4ea; border-color:#b8dfc4; color:var(--green); }
+    .ball.special { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .ball-plus { font-size:.85rem; color:var(--muted); font-weight:600; margin:0 2px; }
+    .sx-row { margin-top:8px; font-size:.72rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 8px; }
+    .live-actions { display:flex; gap:8px; margin-top:10px; }
+    .btn-sm {
+      flex:1; padding:8px 10px; border-radius:10px; border:1px solid var(--line);
+      background:#faf8f5; font-size:.78rem; font-weight:600; color:var(--ink); cursor:pointer;
+    }
+    .btn-sm.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .tabs { display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; margin-bottom:12px; scrollbar-width:none; }
+    .tabs::-webkit-scrollbar { display:none; }
+    .tab {
+      flex:0 0 auto; padding:8px 14px; border-radius:999px; border:1px solid var(--line);
+      background:#fff; font-size:.8rem; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap;
+    }
+    .tab.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card {
+      background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+      padding:14px; margin-bottom:12px; box-shadow:var(--shadow);
+    }
+    .card h2 {
+      font-size:.82rem; margin:0 0 12px; color:var(--ink); font-weight:700;
+      display:flex; align-items:center; gap:6px;
+    }
+    .card h2::before { content:""; width:3px; height:12px; background:var(--accent); border-radius:2px; }
+    label { display:block; font-size:.72rem; color:var(--muted); margin-bottom:4px; font-weight:500; }
+    input[type="text"], input[type="number"], select {
+      width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px;
+      font-size:1rem; background:#faf8f5; color:var(--ink);
+    }
+    input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(180,35,24,.12); }
+    .btn {
+      display:flex; align-items:center; justify-content:center; width:100%;
+      padding:14px 18px; border:none; border-radius:14px; font-size:1rem; font-weight:700; cursor:pointer;
+    }
+    .btn-primary { background:var(--accent); color:#fff; box-shadow:0 4px 12px rgba(180,35,24,.25); }
+    .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--line); margin-top:8px; font-weight:600; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .hint { font-size:.72rem; color:var(--muted); margin-top:8px; line-height:1.45; }
+    .chip-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .chip {
+      padding:4px 10px; border-radius:999px; background:var(--accent-soft);
+      color:var(--accent); font-size:.72rem; font-weight:600;
+    }
+    .chip.red { background:#fde8e8; color:#b42318; }
+    .chip.blue { background:#e8f0fe; color:var(--blue); }
+    .chip.green { background:#e6f4ea; color:var(--green); }
+    .chip.dark { background:var(--ink); color:#fff; }
+    .sx-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+    .sx-btn {
+      padding:11px 4px; border:1px solid var(--line); border-radius:12px;
+      background:#faf8f5; font-size:.85rem; font-weight:700; text-align:center; cursor:pointer;
+    }
+    .sx-btn.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .wave-btns { display:flex; gap:8px; margin-top:8px; }
+    .wave-btn {
+      flex:1; padding:12px; border:1px solid var(--line); border-radius:12px;
+      background:#faf8f5; font-weight:700; text-align:center; cursor:pointer; font-size:.85rem;
+    }
+    .wave-btn.on-red { background:#fde8e8; border-color:#b42318; color:#b42318; }
+    .wave-btn.on-blue { background:#e8f0fe; border-color:var(--blue); color:var(--blue); }
+    .wave-btn.on-green { background:#e6f4ea; border-color:var(--green); color:var(--green); }
+    .summary { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+    .stat { background:#faf8f5; border-radius:12px; padding:12px 10px; text-align:center; }
+    .stat .label { font-size:.68rem; color:var(--muted); }
+    .stat .value { font-size:1.15rem; font-weight:800; margin-top:2px; }
+    .stat .value.win { color:var(--ok); }
+    .stat .value.lose { color:var(--accent); }
+    .result-block {
+      border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:#faf8f5;
+    }
+    .result-block .rb-title { font-size:.78rem; font-weight:700; margin-bottom:6px; }
+    .result-block .rb-meta { font-size:.72rem; color:var(--muted); }
+    .tag {
+      display:inline-block; padding:2px 8px; border-radius:999px; font-size:.7rem; font-weight:700;
+      background:var(--accent-soft); color:var(--accent);
+    }
+    .tag.ok { background:#e6f4ea; color:var(--ok); }
+    .tag.no { background:#eee; color:var(--muted); }
+    .empty { text-align:center; color:var(--muted); font-size:.85rem; padding:20px 10px; }
+    .links a { display:block; color:var(--accent); font-size:.85rem; margin:8px 0; text-decoration:none; font-weight:600; }
+    footer { text-align:center; font-size:.68rem; color:var(--muted); margin-top:20px; }
+    .loading { opacity:.55; pointer-events:none; }
+    .region-switch { display:flex; gap:6px; margin-bottom:10px; }
+    .region-switch button {
+      flex:1; padding:8px; border-radius:10px; border:1px solid var(--line);
+      background:#faf8f5; font-weight:600; font-size:.8rem; cursor:pointer;
+    }
+    .region-switch button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+    table { width:100%; border-collapse:collapse; font-size:.78rem; }
+    th, td { padding:7px 4px; text-align:left; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:500; font-size:.68rem; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>六合彩命中計算器</h1>
+    <span class="badge">個人用</span>
+  </div>
+
+  <div class="refresh-bar">
+    <span class="status" id="fetchStatus">正在載入最新開獎…</span>
+    <button type="button" id="btnRefresh">重新整理</button>
+  </div>
+
+  <div class="live-grid" id="liveGrid">
+    <div class="live-card">
+      <div class="live-head">
+        <div class="live-title">新澳門</div>
+        <div class="live-meta" id="macauMeta">—</div>
+      </div>
+      <div class="balls" id="macauBalls"><span class="live-meta">載入中…</span></div>
+      <div class="sx-row" id="macauSx"></div>
+      <div class="live-actions">
+        <button type="button" class="btn-sm primary" data-settle="macau">用此開獎結算</button>
+      </div>
+    </div>
+    <div class="live-card">
+      <div class="live-head">
+        <div class="live-title">香港六合彩</div>
+        <div class="live-meta" id="hkMeta">—</div>
+      </div>
+      <div class="balls" id="hkBalls"><span class="live-meta">載入中…</span></div>
+      <div class="sx-row" id="hkSx"></div>
+      <div class="live-actions">
+        <button type="button" class="btn-sm primary" data-settle="hk">用此開獎結算</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="p-result">對獎結果</button>
+    <button class="tab" data-panel="p-tema">特碼投注</button>
+    <button class="tab" data-panel="p-xiao">一肖投注</button>
+    <button class="tab" data-panel="p-zodiac">生肖表</button>
+  </div>
+
+  <!-- 對獎結果：只顯示已存投注 + 自動結算 -->
+  <div class="panel active" id="p-result">
+    <div class="card">
+      <h2>本次結算開獎</h2>
+      <div id="settleDrawInfo" class="empty">點上方「用此開獎結算」選擇新澳門或香港</div>
+      <div class="chip-row" id="settleDrawChips"></div>
+    </div>
+
+    <div class="card">
+      <h2>特碼投注結算</h2>
+      <div id="temaSettleList"><div class="empty">尚未有特碼投注，請到「特碼投注」頁保存</div></div>
+    </div>
+
+    <div class="card">
+      <h2>一肖投注結算</h2>
+      <div id="xiaoSettleList"><div class="empty">尚未有一肖投注，請到「一肖投注」頁保存</div></div>
+    </div>
+
+    <div class="card" id="settleSummaryCard" style="display:none">
+      <h2>合計</h2>
+      <div class="summary">
+        <div class="stat"><div class="label">總投注</div><div class="value" id="sumStake">$0</div></div>
+        <div class="stat"><div class="label">總派彩</div><div class="value" id="sumWin">$0</div></div>
+        <div class="stat"><div class="label">淨輸贏</div><div class="value" id="sumNet">$0</div></div>
+        <div class="stat"><div class="label">中獎項</div><div class="value" id="sumHits">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 特碼投注 -->
+  <div class="panel" id="p-tema">
+    <div class="card">
+      <h2>特碼投注（預設 47 倍）</h2>
+      <div class="region-switch" id="temaRegion">
+        <button type="button" class="on" data-r="macau">新澳門</button>
+        <button type="button" data-r="hk">香港</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>賠率（倍）</label>
+          <input type="number" id="temaOdds" min="1" step="0.1" value="47" inputmode="decimal" />
+        </div>
+        <div>
+          <label>每號 / 每肖金額</label>
+          <input type="number" id="temaStake" min="0" step="1" value="10" inputmode="decimal" />
+        </div>
+      </div>
+
+      <label style="margin-top:12px">點選生肖（顯示對應號碼與波色）</label>
+      <div class="sx-grid" id="temaSxGrid"></div>
+      <div id="temaSxPreview" class="chip-row"></div>
+
+      <label style="margin-top:12px">或直接輸入號碼</label>
+      <input type="text" id="temaNums" placeholder="例：07 19 31" />
+      <div id="temaNumPreview" class="chip-row"></div>
+
+      <button type="button" class="btn btn-primary" id="saveTema" style="margin-top:14px">保存特碼投注</button>
+      <button type="button" class="btn btn-ghost" id="clearTema">清除已存特碼投注</button>
+      <p class="hint">保存後到「對獎結果」頁，點開獎卡片的「用此開獎結算」即可自動算輸贏。</p>
+    </div>
+    <div class="card">
+      <h2>已保存的特碼投注</h2>
+      <div id="temaSavedList"><div class="empty">暫無</div></div>
+    </div>
+  </div>
+
+  <!-- 一肖投注 -->
+  <div class="panel" id="p-xiao">
+    <div class="card">
+      <h2>一肖投注</h2>
+      <div class="region-switch" id="xiaoRegion">
+        <button type="button" class="on" data-r="macau">新澳門</button>
+        <button type="button" data-r="hk">香港</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>一肖賠率（倍）</label>
+          <input type="number" id="xiaoOdds" min="1" step="0.01" value="11" inputmode="decimal" />
+        </div>
+        <div>
+          <label>每個生肖金額</label>
+          <input type="number" id="xiaoStake" min="0" step="1" value="10" inputmode="decimal" />
+        </div>
+      </div>
+      <label style="margin-top:12px">點選生肖（顯示對應號碼與波色）</label>
+      <div class="sx-grid" id="xiaoSxGrid"></div>
+      <div id="xiaoSxPreview" class="chip-row"></div>
+      <button type="button" class="btn btn-primary" id="saveXiao" style="margin-top:14px">保存一肖投注</button>
+      <button type="button" class="btn btn-ghost" id="clearXiao">清除已存一肖投注</button>
+    </div>
+    <div class="card">
+      <h2>已保存的一肖投注</h2>
+      <div id="xiaoSavedList"><div class="empty">暫無</div></div>
+    </div>
+  </div>
+
+  <!-- 生肖表 -->
+  <div class="panel" id="p-zodiac">
+    <div class="card">
+      <h2>2026 馬年 · 十二生肖對照</h2>
+      <p class="hint" style="margin-top:0">本命馬 5 碼，其餘各 4 碼。</p>
+      <table id="zodiacTable">
+        <thead><tr><th>生肖</th><th>號碼</th><th>波色概覽</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>波色號碼</h2>
+      <div id="waveList" class="hint"></div>
+    </div>
+    <div class="card">
+      <h2>資料來源</h2>
+      <div class="links">
+        <a href="https://bet.hkjc.com/marksix/" target="_blank" rel="noopener">香港賽馬會</a>
+        <a href="https://369777.cc/api.html" target="_blank" rel="noopener">開獎 API</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>純本地計算 · 投注保存在本機 · 僅供個人對帳</footer>
+
+  <script>
+  (function () {
+    const ZODIAC = {
+      '馬':[1,13,25,37,49],'蛇':[2,14,26,38],'龍':[3,15,27,39],'兔':[4,16,28,40],
+      '虎':[5,17,29,41],'牛':[6,18,30,42],'鼠':[7,19,31,43],'豬':[8,20,32,44],
+      '狗':[9,21,33,45],'雞':[10,22,34,46],'猴':[11,23,35,47],'羊':[12,24,36,48]
+    };
+    const NUM_TO_SX = {};
+    Object.keys(ZODIAC).forEach(function (sx) {
+      ZODIAC[sx].forEach(function (n) { NUM_TO_SX[n] = sx; });
+    });
+    const WAVE = {
+      '紅':[1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46],
+      '藍':[3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48],
+      '綠':[5,6,11,16,17,21,22,27,28,32,33,38,39,43,44,49]
+    };
+    const NUM_TO_WAVE = {};
+    Object.keys(WAVE).forEach(function (w) {
+      WAVE[w].forEach(function (n) { NUM_TO_WAVE[n] = w; });
+    });
+    const SX_ORDER = ['馬','蛇','龍','兔','虎','牛','鼠','豬','狗','雞','猴','羊'];
+    const SX_ALIAS = { '马':'馬','龙':'龍','猪':'豬','鸡':'雞','馬':'馬','蛇':'蛇','龍':'龍','兔':'兔','虎':'虎','牛':'牛','鼠':'鼠','豬':'豬','狗':'狗','雞':'雞','猴':'猴','羊':'羊' };
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function waveClass(n) {
+      var w = NUM_TO_WAVE[n];
+      return w === '紅' ? 'red' : w === '藍' ? 'blue' : w === '綠' ? 'green' : '';
+    }
+    function money(n) {
+      return '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    }
+
+    // tabs
+    document.querySelectorAll('.tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+        document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.panel).classList.add('active');
+      });
+    });
+
+    // region switch helper
+    function bindRegion(id, stateObj, key) {
+      document.querySelectorAll('#' + id + ' button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('#' + id + ' button').forEach(function (b) { b.classList.remove('on'); });
+          btn.classList.add('on');
+          stateObj[key] = btn.dataset.r;
+        });
+      });
+    }
+
+    // storage
+    var STORE_TEMA = 'ms_tema_bets_v1';
+    var STORE_XIAO = 'ms_xiao_bets_v1';
+
+    function loadTema() {
+      try { return JSON.parse(localStorage.getItem(STORE_TEMA) || '[]'); } catch (e) { return []; }
+    }
+    function saveTemaList(list) {
+      localStorage.setItem(STORE_TEMA, JSON.stringify(list));
+      renderTemaSaved();
+      autoSettleIfReady();
+    }
+    function loadXiao() {
+      try { return JSON.parse(localStorage.getItem(STORE_XIAO) || '[]'); } catch (e) { return []; }
+    }
+    function saveXiaoList(list) {
+      localStorage.setItem(STORE_XIAO, JSON.stringify(list));
+      renderXiaoSaved();
+      autoSettleIfReady();
+    }
+
+    // ===== 生肖表 =====
+    (function () {
+      var tbody = document.querySelector('#zodiacTable tbody');
+      tbody.innerHTML = SX_ORDER.map(function (sx) {
+        var nums = ZODIAC[sx];
+        var waves = nums.map(function (n) { return NUM_TO_WAVE[n]; });
+        var waveStr = waves.join('');
+        return '<tr><td style="font-weight:700">' + sx + '</td><td>' + nums.map(pad).join(' ') + '</td><td>' +
+          nums.map(function (n) {
+            return '<span class="chip ' + waveClass(n) + '">' + pad(n) + NUM_TO_WAVE[n] + '</span>';
+          }).join(' ') + '</td></tr>';
+      }).join('');
+      document.getElementById('waveList').innerHTML =
+        '<span class="chip red">紅</span> ' + WAVE['紅'].map(pad).join(' ') + '<br><br>' +
+        '<span class="chip blue">藍</span> ' + WAVE['藍'].map(pad).join(' ') + '<br><br>' +
+        '<span class="chip green">綠</span> ' + WAVE['綠'].map(pad).join(' ');
+    })();
+
+    // ===== 最新開獎 =====
+    var latestData = null;
+    var settleDraw = null; // { region, issue, date, numbers, special, zodiac }
+
+    function renderBalls(nums, special) {
+      return nums.map(function (n) {
+        return '<div class="ball ' + waveClass(n) + '">' + pad(n) + '</div>';
+      }).join('') +
+        '<span class="ball-plus">+</span>' +
+        '<div class="ball special">' + pad(special) + '</div>';
+    }
+    function renderSxLine(nums, special, zodiacArr) {
+      var list = [];
+      nums.forEach(function (n, i) {
+        var sx = (zodiacArr && zodiacArr[i]) ? (SX_ALIAS[zodiacArr[i]] || zodiacArr[i]) : (NUM_TO_SX[n] || '');
+        list.push('<span>' + pad(n) + sx + '</span>');
+      });
+      var sxSp = (zodiacArr && zodiacArr[6]) ? (SX_ALIAS[zodiacArr[6]] || zodiacArr[6]) : (NUM_TO_SX[special] || '');
+      list.push('<span style="font-weight:700;color:var(--accent)">特' + pad(special) + sxSp + '</span>');
+      return list.join('');
+    }
+
+    function applyLatest(data) {
+      latestData = data;
+      var m = data.macau, h = data.hong_kong;
+      if (m) {
+        document.getElementById('macauMeta').textContent = '第 ' + m.issue + ' 期 · ' + (m.date || '');
+        document.getElementById('macauBalls').innerHTML = renderBalls(m.numbers, m.special);
+        document.getElementById('macauSx').innerHTML = renderSxLine(m.numbers, m.special, m.zodiac);
+      }
+      if (h) {
+        document.getElementById('hkMeta').textContent = '第 ' + h.issue + ' 期 · ' + (h.date || '');
+        document.getElementById('hkBalls').innerHTML = renderBalls(h.numbers, h.special);
+        document.getElementById('hkSx').innerHTML = renderSxLine(h.numbers, h.special, h.zodiac);
+      }
+      var t = data.updated_at ? new Date(data.updated_at) : new Date();
+      document.getElementById('fetchStatus').textContent =
+        '已更新 ' + t.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function fetchLatest() {
+      document.getElementById('fetchStatus').textContent = '正在載入最新開獎…';
+      document.getElementById('liveGrid').classList.add('loading');
+      try {
+        var res = await fetch('https://369777.cc/api/latest.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        applyLatest(await res.json());
+      } catch (e) {
+        document.getElementById('fetchStatus').textContent = '載入失敗，請稍後再試';
+      } finally {
+        document.getElementById('liveGrid').classList.remove('loading');
+      }
+    }
+    document.getElementById('btnRefresh').addEventListener('click', fetchLatest);
+    fetchLatest();
+
+    function setSettle(region) {
+      if (!latestData) return;
+      var d = region === 'macau' ? latestData.macau : latestData.hong_kong;
+      if (!d) return;
+      settleDraw = {
+        region: region,
+        regionName: region === 'macau' ? '新澳門' : '香港',
+        issue: d.issue,
+        date: d.date,
+        numbers: d.numbers.slice(),
+        special: d.special,
+        zodiac: d.zodiac || []
+      };
+      var sx = NUM_TO_SX[d.special] || '';
+      var w = NUM_TO_WAVE[d.special] || '';
+      document.getElementById('settleDrawInfo').innerHTML =
+        '<div style="font-weight:700;margin-bottom:6px">' + settleDraw.regionName +
+        ' 第 ' + d.issue + ' 期 · ' + (d.date || '') + '</div>' +
+        '<div class="balls" style="margin-top:4px">' + renderBalls(d.numbers, d.special) + '</div>';
+      document.getElementById('settleDrawChips').innerHTML =
+        '<span class="chip dark">特碼 ' + pad(d.special) + '</span>' +
+        '<span class="chip">' + sx + '</span>' +
+        '<span class="chip ' + waveClass(d.special) + '">' + w + '波</span>';
+      runSettle();
+      // switch to result tab
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+      document.querySelector('.tab[data-panel="p-result"]').classList.add('active');
+      document.getElementById('p-result').classList.add('active');
+    }
+
+    document.querySelectorAll('[data-settle]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setSettle(btn.dataset.settle); });
+    });
+
+    function autoSettleIfReady() {
+      if (settleDraw) runSettle();
+    }
+
+    // ===== 特碼投注 UI =====
+    var temaState = { region: 'macau', selectedSx: new Set() };
+    bindRegion('temaRegion', temaState, 'region');
+
+    (function buildTemaSx() {
+      var grid = document.getElementById('temaSxGrid');
+      SX_ORDER.forEach(function (sx) {
+        var btn = document.createElement('div');
+        btn.className = 'sx-btn';
+        btn.textContent = sx;
+        btn.addEventListener('click', function () {
+          if (temaState.selectedSx.has(sx)) {
+            temaState.selectedSx.delete(sx);
+            btn.classList.remove('on');
+          } else {
+            temaState.selectedSx.add(sx);
+            btn.classList.add('on');
+          }
+          renderTemaSxPreview();
+        });
+        grid.appendChild(btn);
+      });
+    })();
+
+    function renderTemaSxPreview() {
+      var html = '';
+      Array.from(temaState.selectedSx).forEach(function (sx) {
+        html += '<span class="chip dark">' + sx + '</span>';
+        ZODIAC[sx].forEach(function (n) {
+          html += '<span class="chip ' + waveClass(n) + '">' + pad(n) + ' ' + NUM_TO_WAVE[n] + '</span>';
+        });
+      });
+      document.getElementById('temaSxPreview').innerHTML = html || '';
+    }
+
+    document.getElementById('temaNums').addEventListener('input', function (e) {
+      var nums = (e.target.value.match(/\d{1,2}/g) || []).map(function (s) { return parseInt(s, 10); })
+        .filter(function (n) { return n >= 1 && n <= 49; });
+      document.getElementById('temaNumPreview').innerHTML = nums.map(function (n) {
+        return '<span class="chip ' + waveClass(n) + '">' + pad(n) + ' ' + (NUM_TO_SX[n] || '') + ' ' + (NUM_TO_WAVE[n] || '') + '</span>';
+      }).join('');
+    });
+
+    function collectTemaNumbers() {
+      var set = new Set();
+      temaState.selectedSx.forEach(function (sx) {
+        ZODIAC[sx].forEach(function (n) { set.add(n); });
+      });
+      (document.getElementById('temaNums').value.match(/\d{1,2}/g) || []).forEach(function (s) {
+        var n = parseInt(s, 10);
+        if (n >= 1 && n <= 49) set.add(n);
+      });
+      return Array.from(set).sort(function (a, b) { return a - b; });
+    }
+
+    document.getElementById('saveTema').addEventListener('click', function () {
+      var nums = collectTemaNumbers();
+      if (!nums.length) { alert('請選擇生肖或輸入號碼'); return; }
+      var odds = parseFloat(document.getElementById('temaOdds').value) || 47;
+      var stake = parseFloat(document.getElementById('temaStake').value) || 0;
+      if (stake <= 0) { alert('請填金額'); return; }
+      var list = loadTema();
+      list.push({
+        id: Date.now(),
+        region: temaState.region,
+        regionName: temaState.region === 'macau' ? '新澳門' : '香港',
+        nums: nums,
+        sx: Array.from(temaState.selectedSx),
+        odds: odds,
+        stakePer: stake,
+        totalStake: stake * nums.length
+      });
+      saveTemaList(list);
+      alert('已保存特碼投注（' + nums.length + ' 個號）');
+    });
+
+    document.getElementById('clearTema').addEventListener('click', function () {
+      if (confirm('清除全部特碼投注？')) saveTemaList([]);
+    });
+
+    function renderTemaSaved() {
+      var list = loadTema();
+      var el = document.getElementById('temaSavedList');
+      if (!list.length) { el.innerHTML = '<div class="empty">暫無</div>'; return; }
+      el.innerHTML = list.map(function (b) {
+        var chips = b.nums.map(function (n) {
+          return '<span class="chip ' + waveClass(n) + '">' + pad(n) + (NUM_TO_SX[n] || '') + (NUM_TO_WAVE[n] || '') + '</span>';
+        }).join('');
+        return '<div class="result-block">' +
+          '<div class="rb-title">' + b.regionName + ' · 特碼 ' + b.odds + ' 倍</div>' +
+          '<div class="rb-meta">每號 $' + b.stakePer + ' · 共 ' + b.nums.length + ' 號 · 總投 $' + b.totalStake + '</div>' +
+          '<div class="chip-row">' + chips + '</div></div>';
+      }).join('');
+    }
+
+    // ===== 一肖投注 UI =====
+    var xiaoState = { region: 'macau', selectedSx: new Set() };
+    bindRegion('xiaoRegion', xiaoState, 'region');
+
+    (function buildXiaoSx() {
+      var grid = document.getElementById('xiaoSxGrid');
+      SX_ORDER.forEach(function (sx) {
+        var btn = document.createElement('div');
+        btn.className = 'sx-btn';
+        btn.textContent = sx;
+        btn.addEventListener('click', function () {
+          if (xiaoState.selectedSx.has(sx)) {
+            xiaoState.selectedSx.delete(sx);
+            btn.classList.remove('on');
+          } else {
+            xiaoState.selectedSx.add(sx);
+            btn.classList.add('on');
+          }
+          renderXiaoSxPreview();
+        });
+        grid.appendChild(btn);
+      });
+    })();
+
+    function renderXiaoSxPreview() {
+      var html = '';
+      Array.from(xiaoState.selectedSx).forEach(function (sx) {
+        html += '<span class="chip dark">' + sx + '</span>';
+        ZODIAC[sx].forEach(function (n) {
+          html += '<span class="chip ' + waveClass(n) + '">' + pad(n) + ' ' + NUM_TO_WAVE[n] + '</span>';
+        });
+      });
+      document.getElementById('xiaoSxPreview').innerHTML = html || '';
+    }
+
+    document.getElementById('saveXiao').addEventListener('click', function () {
+      if (!xiaoState.selectedSx.size) { alert('請選擇至少一個生肖'); return; }
+      var odds = parseFloat(document.getElementById('xiaoOdds').value) || 11;
+      var stake = parseFloat(document.getElementById('xiaoStake').value) || 0;
+      if (stake <= 0) { alert('請填金額'); return; }
+      var list = loadXiao();
+      list.push({
+        id: Date.now(),
+        region: xiaoState.region,
+        regionName: xiaoState.region === 'macau' ? '新澳門' : '香港',
+        sx: Array.from(xiaoState.selectedSx),
+        odds: odds,
+        stakePer: stake,
+        totalStake: stake * xiaoState.selectedSx.size
+      });
+      saveXiaoList(list);
+      alert('已保存一肖投注');
+    });
+
+    document.getElementById('clearXiao').addEventListener('click', function () {
+      if (confirm('清除全部一肖投注？')) saveXiaoList([]);
+    });
+
+    function renderXiaoSaved() {
+      var list = loadXiao();
+      var el = document.getElementById('xiaoSavedList');
+      if (!list.length) { el.innerHTML = '<div class="empty">暫無</div>'; return; }
+      el.innerHTML = list.map(function (b) {
+        var chips = '';
+        b.sx.forEach(function (sx) {
+          chips += '<span class="chip dark">' + sx + '</span>';
+          ZODIAC[sx].forEach(function (n) {
+            chips += '<span class="chip ' + waveClass(n) + '">' + pad(n) + NUM_TO_WAVE[n] + '</span>';
+          });
+        });
+        return '<div class="result-block">' +
+          '<div class="rb-title">' + b.regionName + ' · 一肖 ' + b.odds + ' 倍</div>' +
+          '<div class="rb-meta">每肖 $' + b.stakePer + ' · 共 ' + b.sx.length + ' 肖 · 總投 $' + b.totalStake + '</div>' +
+          '<div class="chip-row">' + chips + '</div></div>';
+      }).join('');
+    }
+
+    // ===== 自動結算 =====
+    function runSettle() {
+      if (!settleDraw) return;
+      var special = settleDraw.special;
+      var hitSx = NUM_TO_SX[special];
+      var hitWave = NUM_TO_WAVE[special];
+      var totalStake = 0, totalWin = 0, hits = 0;
+
+      // 特碼
+      var temaList = loadTema().filter(function (b) { return b.region === settleDraw.region; });
+      var temaEl = document.getElementById('temaSettleList');
+      if (!temaList.length) {
+        temaEl.innerHTML = '<div class="empty">此開獎地區暫無特碼投注</div>';
+      } else {
+        temaEl.innerHTML = temaList.map(function (b) {
+          var hit = b.nums.indexOf(special) >= 0;
+          var payout = hit ? b.stakePer * b.odds : 0;
+          var net = payout - b.totalStake;
+          totalStake += b.totalStake;
+          totalWin += payout;
+          if (hit) hits++;
+          var chips = b.nums.map(function (n) {
+            var cls = waveClass(n) + (n === special ? ' dark' : '');
+            return '<span class="chip ' + cls + '">' + pad(n) + (n === special ? '✓' : '') + '</span>';
+          }).join('');
+          return '<div class="result-block">' +
+            '<div class="rb-title">' + b.regionName + ' 特碼 ' + b.odds + '倍 ' +
+            (hit ? '<span class="tag ok">中了</span>' : '<span class="tag no">未中</span>') + '</div>' +
+            '<div class="rb-meta">投注 ' + money(b.totalStake) + ' · 派彩 ' + money(payout) +
+            ' · 淨 ' + (net >= 0 ? '+' : '') + money(net).replace('$', '$') + '</div>' +
+            '<div class="chip-row">' + chips + '</div></div>';
+        }).join('');
+      }
+
+      // 一肖
+      var xiaoList = loadXiao().filter(function (b) { return b.region === settleDraw.region; });
+      var xiaoEl = document.getElementById('xiaoSettleList');
+      if (!xiaoList.length) {
+        xiaoEl.innerHTML = '<div class="empty">此開獎地區暫無一肖投注</div>';
+      } else {
+        xiaoEl.innerHTML = xiaoList.map(function (b) {
+          var hit = b.sx.indexOf(hitSx) >= 0;
+          var payout = hit ? b.stakePer * b.odds : 0;
+          var net = payout - b.totalStake;
+          totalStake += b.totalStake;
+          totalWin += payout;
+          if (hit) hits++;
+          var chips = '';
+          b.sx.forEach(function (sx) {
+            var mark = sx === hitSx ? ' ✓' : '';
+            chips += '<span class="chip ' + (sx === hitSx ? 'dark' : '') + '">' + sx + mark + '</span>';
+            ZODIAC[sx].forEach(function (n) {
+              chips += '<span class="chip ' + waveClass(n) + '">' + pad(n) + NUM_TO_WAVE[n] + '</span>';
+            });
+          });
+          return '<div class="result-block">' +
+            '<div class="rb-title">' + b.regionName + ' 一肖 ' + b.odds + '倍 ' +
+            (hit ? '<span class="tag ok">中 ' + hitSx + '</span>' : '<span class="tag no">未中</span>') + '</div>' +
+            '<div class="rb-meta">特碼屬 ' + hitSx + ' / ' + hitWave + '波 · 投注 ' + money(b.totalStake) +
+            ' · 派彩 ' + money(payout) + '</div>' +
+            '<div class="chip-row">' + chips + '</div></div>';
+        }).join('');
+      }
+
+      var net = totalWin - totalStake;
+      document.getElementById('sumStake').textContent = money(totalStake);
+      document.getElementById('sumWin').textContent = money(totalWin);
+      var netEl = document.getElementById('sumNet');
+      netEl.textContent = (net >= 0 ? '+' : '') + money(net);
+      netEl.className = 'value ' + (net >= 0 ? 'win' : 'lose');
+      document.getElementById('sumHits').textContent = hits;
+      document.getElementById('settleSummaryCard').style.display =
+        (temaList.length || xiaoList.length) ? 'block' : 'none';
+    }
+
+    // init
+    renderTemaSaved();
+    renderXiaoSaved();
+  })();
+  </script>
+</body>
+</html>

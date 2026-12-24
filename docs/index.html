@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>六合彩命中計算器 · 369777 主源</title>
+  <title>六合彩命中計算器 · 多源驗證</title>
   <style>
-    :root{--bg:#f3eee6;--card:#fff;--ink:#1c1612;--muted:#7a7068;--line:#e8e0d6;--accent:#b42318;--ok:#1a7f4b;--blue:#1a56a8;--green:#1a7f4b;--radius:16px;--shadow:0 2px 8px rgba(28,22,18,.06)}
+    :root {
+      --bg:#f3eee6; --card:#fff; --ink:#1c1612; --muted:#7a7068;
+      --line:#e8e0d6; --accent:#b42318; --ok:#1a7f4b; --blue:#1a56a8; --green:#1a7f4b;
+      --radius:16px; --shadow:0 2px 8px rgba(28,22,18,.06);
+    }
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;padding:12px 12px 48px;font-size:15px}
     .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -74,7 +78,7 @@
 <body>
   <div class="top">
     <h1>六合彩命中計算器</h1>
-    <span class="badge">369777 主源 · 跨域支援</span>
+    <span class="badge">單源可顯示 · 多源驗證</span>
   </div>
 
   <div class="seg" id="seg">
@@ -114,8 +118,14 @@
       <div id="sInfo" class="empty">點「用此開獎結算」或自動結算</div>
       <div class="chips" id="sChips"></div>
     </div>
-    <div class="card"><h2>特碼結算</h2><div id="sTema"><div class="empty">尚無</div></div></div>
-    <div class="card"><h2>一肖結算</h2><div id="sXiao"><div class="empty">尚無</div></div></div>
+    <div class="card">
+      <h2>特碼結算</h2>
+      <div id="sTema"><div class="empty">尚無</div></div>
+    </div>
+    <div class="card">
+      <h2>一肖結算</h2>
+      <div id="sXiao"><div class="empty">尚無</div></div>
+    </div>
     <div class="card" id="sSum" style="display:none">
       <h2>合計</h2>
       <div class="sum">
@@ -134,9 +144,12 @@
         <div><label>賠率</label><input type="number" id="tOdds" value="47" min="1" step="0.1" inputmode="decimal" /></div>
         <div><label>每號金額</label><input type="number" id="tStake" value="10" min="0" step="1" inputmode="decimal" /></div>
       </div>
-      <label>① 點生肖展開號碼</label><div class="sxg" id="tSx"></div>
-      <label>② 點選號碼</label><div class="chips" id="tPick"></div>
-      <label>③ 已選與金額</label><div id="tList"></div>
+      <label>① 點生肖展開號碼</label>
+      <div class="sxg" id="tSx"></div>
+      <label>② 點選號碼</label>
+      <div class="chips" id="tPick"></div>
+      <label>③ 已選與金額</label>
+      <div id="tList"></div>
       <label>或輸入號碼後點空白處確認</label>
       <input type="text" id="tIn" placeholder="07 19 31" />
       <button type="button" class="btn btn-p" id="tSave">保存特碼投注</button>
@@ -153,7 +166,8 @@
         <div><label>賠率</label><input type="number" id="xOdds" value="11" min="1" step="0.01" inputmode="decimal" /></div>
         <div><label>每肖金額</label><input type="number" id="xStake" value="10" min="0" step="1" inputmode="decimal" /></div>
       </div>
-      <label>點選生肖</label><div class="sxg" id="xSx"></div>
+      <label>點選生肖</label>
+      <div class="sxg" id="xSx"></div>
       <div class="chips" id="xPrev"></div>
       <button type="button" class="btn btn-p" id="xSave">保存一肖投注</button>
       <button type="button" class="btn btn-g" id="xClr">清除已存</button>
@@ -169,7 +183,7 @@
     </div>
   </div>
 
-  <footer>369777 主源 · 單源可顯示 · 多源一致自動結算 · 僅供個人對帳</footer>
+  <footer>單源可先顯示 · 多源一致才自動結算 · 僅供個人對帳</footer>
 
 <script>
 (function(){
@@ -188,7 +202,7 @@
   try{localStorage.setItem('__t','1');localStorage.removeItem('__t');okLS=true;}catch(e){}
   function sget(k){try{if(okLS){var v=localStorage.getItem(k);if(v!=null)return v;}}catch(e){okLS=false;}return mem[k]!=null?mem[k]:null;}
   function sset(k,v){mem[k]=v;if(okLS)try{localStorage.setItem(k,v);}catch(e){okLS=false;}}
-  var KT='ms_t_v6',KX='ms_x_v6',KH='ms_hist_v3';
+  var KT='ms_t_v5',KX='ms_x_v5',KH='ms_hist_v2';
   function loadT(){try{return JSON.parse(sget(KT)||'[]');}catch(e){return[];}}
   function saveT(a){sset(KT,JSON.stringify(a));drawTSaved();if(settle)runSettle();}
   function loadX(){try{return JSON.parse(sget(KX)||'[]');}catch(e){return[];}}
@@ -197,11 +211,15 @@
   function saveHist(h){sset(KH,JSON.stringify(h));}
 
   var region='macau', cache={macau:null,hk:null}, settle=null;
+  var sourceNames={macau:'',hk:''};
   var cvInfo={macau:null,hk:null};
+
   var SOURCES = [
     { name:'369777', url:'https://369777.cc/api/latest.json', region:'both' },
     { name:'1386668', url:'https://1386668.com/api/public/latest', region:'both' },
-    { name:'MacauMarksix', url:'https://macaumarksix.com/api/macaujc2.com', region:'macau' }
+    { name:'MacauMarksix', url:'https://macaumarksix.com/api/macaujc2.com', region:'macau' },
+    { name:'MacauMarksix備用', url:'https://api.macaumarksix.com/api/macaujc2.com', region:'macau' },
+    { name:'HKMark6', url:'https://www.hkmark6.net/api/latest', region:'hk' }
   ];
 
   function fetchJSON(url){
@@ -231,7 +249,6 @@
     if(raw&&raw.wy) raw=raw.wy;
     if(raw&&raw.macau) raw=raw.macau;
     if(raw&&raw.hong_kong) raw=raw.hong_kong;
-    if(raw&&raw.hk) raw=raw.hk;
 
     if(raw&&raw.numbers&&raw.special!=null){
       return normalizeDraw({
@@ -273,12 +290,19 @@
         zodiac: nums.concat([Number(raw.special_number)]).map(function(n){return NS[n]||'';})
       });
     }
+    if(raw&&raw.macau&&raw.macau.numbers){
+      return normalizeDraw(raw.macau);
+    }
+    if(raw&&raw.hong_kong&&raw.hong_kong.numbers){
+      return normalizeDraw(raw.hong_kong);
+    }
     return null;
   }
 
   function crossValidate(draws){
     var valid=draws.filter(function(d){return d!==null;});
     if(!valid.length)return null;
+
     var groups={};
     valid.forEach(function(d){
       var key=d.issue+'|'+d.numbers.join(',')+'|'+d.special;
@@ -286,12 +310,23 @@
       groups[key].count++;
       groups[key].sources.push(d._source);
     });
+
     var best=null;
-    Object.keys(groups).forEach(function(k){var g=groups[k];if(!best||g.count>best.count)best=g;});
-    return {draw:best.draw,count:best.count,total:valid.length,sources:best.sources,consistent:best.count>=2};
+    Object.keys(groups).forEach(function(k){
+      var g=groups[k];
+      if(!best||g.count>best.count)best=g;
+    });
+
+    return {
+      draw: best.draw,
+      count: best.count,
+      total: valid.length,
+      sources: best.sources,
+      consistent: best.count>=2
+    };
   }
 
-  function fetchRegionCross(regionKey,sourceList){
+  function fetchRegionCross(regionKey, sourceList){
     var promises=sourceList.map(function(src){
       if(src.region!=='both'&&src.region!==regionKey)return Promise.resolve(null);
       return fetchJSON(src.url).then(function(raw){
@@ -300,10 +335,13 @@
         return d;
       }).catch(function(){return null;});
     });
+
     return Promise.all(promises).then(function(arr){
       var valid=arr.filter(function(x){return x!==null;});
       var cv=crossValidate(valid);
+
       if(cv){
+        // 保存最近10期
         var hist=loadHist();
         if(!hist[regionKey])hist[regionKey]=[];
         var exists=hist[regionKey].some(function(h){return h.issue===cv.draw.issue&&h.special===cv.draw.special;});
@@ -312,13 +350,14 @@
           if(hist[regionKey].length>10)hist[regionKey]=hist[regionKey].slice(0,10);
           saveHist(hist);
         }
+        return cv;
       }
-      return cv;
+      return null;
     });
   }
 
   function loadAll(){
-    document.getElementById('status').textContent='正在讀取 369777 主源…';
+    document.getElementById('status').textContent='正在多源交叉驗證…';
     document.getElementById('fetchErr').textContent='';
 
     var macauSources=SOURCES.filter(function(s){return s.region==='macau'||s.region==='both';});
@@ -329,9 +368,19 @@
       fetchRegionCross('hk',hkSources)
     ]).then(function(arr){
       var macauCv=arr[0], hkCv=arr[1];
-      cvInfo.macau=macauCv; cvInfo.hk=hkCv;
-      if(macauCv)cache.macau=macauCv.draw;
-      if(hkCv)cache.hk=hkCv.draw;
+
+      cvInfo.macau=macauCv;
+      cvInfo.hk=hkCv;
+
+      if(macauCv){
+        cache.macau=macauCv.draw;
+        sourceNames.macau=macauCv.sources.join('+');
+      }
+      if(hkCv){
+        cache.hk=hkCv.draw;
+        sourceNames.hk=hkCv.sources.join('+');
+      }
+
       showLive();
 
       var t=new Date().toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit'});
@@ -343,13 +392,14 @@
 
       if(!macauCv&&!hkCv){
         document.getElementById('status').textContent='本次自動讀取失敗';
-        document.getElementById('fetchErr').textContent='請重新整理或手動輸入。';
+        document.getElementById('fetchErr').textContent='所有線上來源均未能讀取。iPhone Safari 可能限制跨網域請求；可重新整理或手動輸入。';
       }else{
         document.getElementById('status').textContent='更新 '+t+' · '+parts.join(' / ');
         if((macauCv&&!macauCv.consistent)||(hkCv&&!hkCv.consistent)){
-          document.getElementById('fetchErr').textContent='部分彩種未通過交叉驗證（單源），已顯示但不會自動結算；請手動核對後點「用此開獎結算」。';
+          document.getElementById('fetchErr').textContent='部分彩種未通過交叉驗證（僅單源），已顯示但不會自動結算；請手動核對後點「用此開獎結算」。';
         }
       }
+
       autoSettleIfNeeded();
     });
   }
@@ -366,35 +416,53 @@
   }
 
   function autoSettleIfNeeded(){
-    var d=cache[region]; if(!d)return;
+    var d=cache[region];
+    if(!d)return;
     var cv=cvInfo[region];
+    // 只有通过交叉验证才自动结算
     if(!cv||!cv.consistent)return;
+
     var key='auto_'+region+'_'+d.issue+'_'+d.special;
     if(sget(key)==='1')return;
+
     var tl=loadT().filter(function(b){return b.region===region;});
     var xl=loadX().filter(function(b){return b.region===region;});
     if(!tl.length&&!xl.length)return;
-    settle={region:region,regionName:region==='macau'?'新澳門':'香港',issue:d.issue,date:d.date,numbers:d.numbers.slice(),special:d.special};
-    updateSettleUI(); runSettle(); sset(key,'1');
+
+    settle={
+      region:region,
+      regionName:region==='macau'?'新澳門':'香港',
+      issue:d.issue,
+      date:d.date,
+      numbers:d.numbers.slice(),
+      special:d.special
+    };
+    updateSettleUI();
+    runSettle();
+    sset(key,'1');
   }
 
   document.getElementById('btnRef').onclick=loadAll;
-  loadAll(); setInterval(loadAll,60000);
+  loadAll();
+  setInterval(loadAll,60000);
 
   document.getElementById('btnManual').onclick=function(){
     var nums=(document.getElementById('manualDraw').value.match(/\d{1,2}/g)||[]).map(Number).filter(function(n){return n>=1&&n<=49;});
     if(nums.length<7){alert('請輸入 7 個號碼（6正碼+特碼）');return;}
     var d={issue:'手動',date:new Date().toISOString().slice(0,10),numbers:nums.slice(0,6),special:nums[6],zodiac:nums.slice(0,7).map(function(n){return NS[n]||'';})};
     cache[region]=d;
+    sourceNames[region]='手動';
     cvInfo[region]={draw:d,count:1,total:1,sources:['手動'],consistent:false};
     showLive();
     document.getElementById('status').textContent='已使用手動號碼';
+    document.getElementById('crossInfo').innerHTML='<span class="warn">⚠ 手動輸入</span>';
   };
 
   document.getElementById('btnSettle').onclick=function(){
     var d=cache[region];if(!d){alert('尚無開獎');return;}
     settle={region:region,regionName:region==='macau'?'新澳門':'香港',issue:d.issue,date:d.date,numbers:d.numbers.slice(),special:d.special};
-    updateSettleUI(); runSettle();
+    updateSettleUI();
+    runSettle();
     document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
     document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('on');});
     document.querySelector('.tab[data-p="p1"]').classList.add('on');
@@ -430,7 +498,13 @@
       });
     });
     el.innerHTML=h;
-    el.querySelectorAll('.nc').forEach(function(c){c.onclick=function(){var n=+c.getAttribute('data-n');if(picked[n]!=null)delete picked[n];else picked[n]=defStake();drawPick();};});
+    el.querySelectorAll('.nc').forEach(function(c){
+      c.onclick=function(){
+        var n=+c.getAttribute('data-n');
+        if(picked[n]!=null)delete picked[n];else picked[n]=defStake();
+        drawPick();
+      };
+    });
     drawList();
   }
   function drawList(){
@@ -442,8 +516,12 @@
       var a=Number(picked[n])||0;tot+=a;
       return '<div class="sel"><span class="chip '+wc(n)+'">'+pad(n)+' '+(NS[n]||'')+'</span><label style="margin:0">金額</label><input type="number" min="0" step="1" value="'+a+'" data-a="'+n+'" inputmode="decimal" /><button type="button" class="rm" data-r="'+n+'">移除</button></div>';
     }).join('')+'<div class="hint">已選 '+keys.length+' 號 · 合計 $'+tot+'</div>';
-    el.querySelectorAll('input[data-a]').forEach(function(i){i.onchange=function(){var n=+i.getAttribute('data-a'),v=parseFloat(i.value)||0;if(v<=0)delete picked[n];else picked[n]=v;drawPick();};});
-    el.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){delete picked[+b.getAttribute('data-r')];drawPick();};});
+    el.querySelectorAll('input[data-a]').forEach(function(i){
+      i.onchange=function(){var n=+i.getAttribute('data-a'),v=parseFloat(i.value)||0;if(v<=0)delete picked[n];else picked[n]=v;drawPick();};
+    });
+    el.querySelectorAll('[data-r]').forEach(function(b){
+      b.onclick=function(){delete picked[+b.getAttribute('data-r')];drawPick();};
+    });
   }
   document.getElementById('tStake').onchange=function(){var v=defStake();Object.keys(picked).forEach(function(n){picked[n]=v;});drawList();};
   document.getElementById('tIn').onchange=function(e){
@@ -471,7 +549,8 @@
     var el=document.getElementById('tSaved');
     if(!list.length){el.innerHTML='<div class="empty">暫無</div>';return;}
     el.innerHTML=list.map(function(b){
-      var chips=(b.stakes||[]).map(function(it){return '<span class="chip '+wc(it.num)+'">'+pad(it.num)+' $'+it.stake+'</span>';}).join('')||(b.nums||[]).map(function(n){return '<span class="chip '+wc(n)+'">'+pad(n)+'</span>';}).join('');
+      var chips=(b.stakes||[]).map(function(it){return '<span class="chip '+wc(it.num)+'">'+pad(it.num)+' $'+it.stake+'</span>';}).join('')||
+        (b.nums||[]).map(function(n){return '<span class="chip '+wc(n)+'">'+pad(n)+'</span>';}).join('');
       return '<div class="rb"><div class="t">'+b.regionName+' 特碼 '+b.odds+'倍</div><div class="m">總投 $'+b.totalStake+'</div><div class="chips">'+chips+'</div></div>';
     }).join('');
   }
@@ -520,7 +599,8 @@
       if(b.stakes){b.stakes.forEach(function(it){if(it.num===sp){hit=true;hs=Number(it.stake)||0;}});}
       else{hit=(b.nums||[]).indexOf(sp)>=0;hs=hit?(Number(b.stakePer)||0):0;}
       var po=hit?hs*b.odds:0;ts+=b.totalStake;tw+=po;if(hit)hits++;
-      var chips=(b.stakes||[]).map(function(it){return '<span class="chip '+wc(it.num)+(it.num===sp?' dk':'')+'">'+pad(it.num)+(it.num===sp?'✓':'')+' $'+it.stake+'</span>';}).join('')||(b.nums||[]).map(function(n){return '<span class="chip '+wc(n)+(n===sp?' dk':'')+'">'+pad(n)+(n===sp?'✓':'')+'</span>';}).join('');
+      var chips=(b.stakes||[]).map(function(it){return '<span class="chip '+wc(it.num)+(it.num===sp?' dk':'')+'">'+pad(it.num)+(it.num===sp?'✓':'')+' $'+it.stake+'</span>';}).join('')||
+        (b.nums||[]).map(function(n){return '<span class="chip '+wc(n)+(n===sp?' dk':'')+'">'+pad(n)+(n===sp?'✓':'')+'</span>';}).join('');
       return '<div class="rb"><div class="t">特碼 '+b.odds+'倍 '+(hit?'<span class="tag ok">中了</span>':'<span class="tag no">未中</span>')+'</div><div class="m">投 '+money(b.totalStake)+' · 派 '+money(po)+'</div><div class="chips">'+chips+'</div></div>';
     }).join('');
     var xl=loadX().filter(function(b){return b.region===settle.region;});
@@ -567,8 +647,14 @@
 
   // 初始化
   var hist=loadHist();
-  if(hist.macau&&hist.macau.length){cache.macau=hist.macau[0];cvInfo.macau={draw:cache.macau,count:1,total:1,sources:['緩存'],consistent:false};}
-  if(hist.hk&&hist.hk.length){cache.hk=hist.hk[0];cvInfo.hk={draw:cache.hk,count:1,total:1,sources:['緩存'],consistent:false};}
+  if(hist.macau&&hist.macau.length){
+    cache.macau=hist.macau[0];
+    cvInfo.macau={draw:cache.macau,count:1,total:1,sources:['緩存'],consistent:false};
+  }
+  if(hist.hk&&hist.hk.length){
+    cache.hk=hist.hk[0];
+    cvInfo.hk={draw:cache.hk,count:1,total:1,sources:['緩存'],consistent:false};
+  }
   showLive();
   drawPick();drawTSaved();drawXSaved();
 })();
